@@ -3,6 +3,13 @@ import XCTest
 
 final class ApiErrorTests: XCTestCase {
 
+    // 2026-12-03 21:58 +03: offline: a decimal points-charged survives JSON parse + asDouble (#2172)
+    func testPointsChargedDecimalKept() throws {
+        let data = "{\"result\":\"OK\",\"numbers\":1,\"points-charged\":1.5,\"balance-after\":10.5}".data(using: .utf8)!
+        let obj = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        XCTAssertEqual(asDouble(obj["points-charged"]), 1.5)
+    }
+
     // MARK: - enrichError()
 
     func testEnrichesKnownErrorCode() {

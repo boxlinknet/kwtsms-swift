@@ -14,7 +14,7 @@ public struct SendResult: Sendable {
     public let result: String
     public let msgId: String?
     public let numbers: Int?
-    public let pointsCharged: Int?
+    public let pointsCharged: Double? // 2026-12-03 21:58 +03: Int? -> Double?, keep decimal credits (#2172)
     public let balanceAfter: Double?
     public let unixTimestamp: Int?
     public let code: String?
@@ -29,7 +29,7 @@ public struct BulkSendResult: Sendable {
     public let bulk: Bool
     public let batches: Int
     public let numbers: Int
-    public let pointsCharged: Int
+    public let pointsCharged: Double // 2026-12-03 21:58 +03: Int -> Double, keep decimal credits (#2172)
     public let balanceAfter: Double?
     public let msgIds: [String]
     public let errors: [BatchError]
@@ -581,7 +581,7 @@ public actor KwtSMS {
                     result: "OK",
                     msgId: response["msg-id"] as? String,
                     numbers: asInt(response["numbers"]),
-                    pointsCharged: asInt(response["points-charged"]),
+                    pointsCharged: asDouble(response["points-charged"]), // 2026-12-03 21:58 +03: asInt -> asDouble (#2172)
                     balanceAfter: balanceAfter,
                     unixTimestamp: asInt(response["unix-timestamp"]),
                     code: nil, description: nil, action: nil,
@@ -665,7 +665,7 @@ public actor KwtSMS {
         var allMsgIds: [String] = []
         var allErrors: [BatchError] = []
         var totalNumbers = 0
-        var totalPoints = 0
+        var totalPoints = 0.0 // 2026-12-03 21:58 +03: Double, keep decimal credits (#2172)
         var lastBalance: Double?
 
         for (index, batch) in batches.enumerated() {
@@ -679,7 +679,7 @@ public actor KwtSMS {
             if result.result == "OK" {
                 if let msgId = result.msgId { allMsgIds.append(msgId) }
                 totalNumbers += result.numbers ?? 0
-                totalPoints += result.pointsCharged ?? 0
+                totalPoints += result.pointsCharged ?? 0 // 2026-12-03 21:58 +03: Double (#2172)
                 lastBalance = result.balanceAfter ?? lastBalance
             } else {
                 allErrors.append(BatchError(
@@ -717,7 +717,8 @@ public actor KwtSMS {
 
 // MARK: - Helpers
 
-private func asDouble(_ value: Any?) -> Double? {
+// 2026-12-03 21:58 +03: internal (was private) so the unit test can call it (#2172)
+func asDouble(_ value: Any?) -> Double? {
     if let d = value as? Double { return d }
     if let i = value as? Int { return Double(i) }
     if let s = value as? String { return Double(s) }
